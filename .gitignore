@@ -13,6 +13,7 @@
 !agents/
 !agents/implementation-reviewer.toml
 !agents/premise-reviewer.toml
+!agents/simplicity-reviewer.toml
 
 !hooks/
 !hooks/hook_testing.py
@@ -21,8 +22,8 @@
 !hooks/bash_rules_test.py
 !hooks/no_python_outside_venv.py
 !hooks/no_python_outside_venv_test.py
-!hooks/no_unscoped_search.py
-!hooks/no_unscoped_search_test.py
+!hooks/no_grep.py
+!hooks/no_grep_test.py
 !hooks/no_cd.py
 !hooks/no_cd_test.py
 !hooks/no_chained_commit.py

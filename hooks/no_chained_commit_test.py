@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check no_chained_commit.py against commands whose verdict is known.
 
 Run `python3 ~/.codex/hooks/no_chained_commit_test.py` after editing the rule.
@@ -22,10 +21,34 @@ CASES = [
     ("X=\"$(pytest | tail)\" && git commit -m x", True),
     ("command -v pytest && git commit -m x", True),
     ("pytest && git --attr-source HEAD commit -m x", True),
-    # The unquoted substitution runs before the commit, so it counts as a command before it.
-    ("git commit -F $(mktemp)", True),
-    # A commit that runs first: allowed, with anything after it.
+    ("X=$(pytest | tail) && git commit -m x", True),
+    ("pytest && git -C $(pwd) commit -m x", True),
+    ("pytest && git 2>/dev/null commit -m x", True),
+    ("pytest && git 2> log.txt commit -m x", True),
+    ("git commit $(git add -A)", True),
+    ("git commit -m `git add -A; echo msg`", True),
+    ("pytest && echo $(git commit -m x)", True),
+    ("echo $(git add -A; git commit -m x)", True),
+    ('git commit -m "$(git add -A; echo msg)"', True),
+    ('git commit -m "$(cat /tmp/unreviewed-index > .git/index; printf message)"', True),
+    ('git commit -m "$(printf message 1<>.git/index)"', True),
+    ('git commit -m "$((1 + `git add a.py; printf 0`))"', True),
+    ("sh -c 'pytest && git commit -m x'", True),
+    ("pytest && sh -c 'git commit -m x'", True),
+    # A commit that runs first: allowed, with anything after it, and with substitutions in its arguments that only print text.
     ("git commit -m x", False),
+    ("git commit -F $(mktemp)", False),
+    ("sh -c 'git commit -m x'", False),
+    ('sh -c "git commit -m $(cat msg)"', False),
+    ('eval git commit -F "$(mktemp)"', False),
+    ("git commit -m \"$(printf '%s' '>')\"", False),
+    ("git commit -m \"$(printf '%s' \\>)\"", False),
+    ("git commit -m \"$(printf '%s' $((2>1)))\"", False),
+    # Arithmetic runs no command.
+    ('git commit -m "Release $((1+1))" && git log -1', False),
+    ("git commit -m v$((n*(2+1)))", False),
+    ('git commit -m "v$(( ($n+1)*2 ))"', False),
+    ("git commit -F `mktemp` && git log -1", False),
     ("git commit -m x && git log -1", False),
     ("git -C repo commit -m x; git log -1", False),
     ("(git commit -m x)", False),
@@ -42,7 +65,7 @@ CASES = [
 
 
 def main():
-    report(check(no_chained_commit, CASES), len(CASES))
+    report(check(no_chained_commit.verdict, CASES), len(CASES))
 
 
 if __name__ == "__main__":

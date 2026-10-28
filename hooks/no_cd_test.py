@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check no_cd.py against commands whose verdict is known.
 
 Run `python3 ~/.codex/hooks/no_cd_test.py` after editing the rule.
@@ -35,7 +34,7 @@ CASES = [
 
 
 def main():
-    report(check(no_cd, CASES), len(CASES))
+    report(check(no_cd.verdict, CASES), len(CASES))
 
 
 if __name__ == "__main__":
