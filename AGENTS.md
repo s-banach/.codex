@@ -197,16 +197,16 @@ Goals: commit only what Codex wrote for this change, and review it before commit
 
 ## Review
 
-Keep reviewer prompts unanchored: pass `code-reviewer` only the repository path and target, the agreed **Goal + Premises** when one exists, and one plain-English sentence asking it to review everything carefully from first principles against the Goal. Omit your own summary, rationale, defense, or test output.
+Keep reviewers independent. Give each only the repository path, target, agreed **Goal + Premises** when available, and one sentence asking for a first-principles review within its role. Omit your summary, rationale, test output, and other reviewers' findings.
 
 1. Before launching a job longer than 10 minutes, spawn `code-reviewer` on the plan and runner.
-2. One change (a complete feature) is one commit and one review cycle. Run the project's checks until they report zero errors, commit, and spawn `code-reviewer` with the commit sha.
+2. Once the feature works, make a separate simplification pass over the complete data path. Reconsider the design with all requirements in hand and delete unnecessary work and code. Run the project's checks until they report zero errors, then commit the complete feature. Spawn fresh `code-reviewer` and `code-simplifier` agents in parallel on the same commit SHA for correctness and simplicity respectively.
 3. Fix findings in new commits, never by amending a reviewed commit:
    - If a finding invalidates an agreed Premise, or if eliminating a bug class requires changing persistent storage, public interfaces, component responsibilities, or global rules/hooks, stop and ask the user before proceeding.
    - Follow *Every bug is a policy failure*: eliminate the bug class structurally, state the enabling condition and structural fix in the commit message, confirm the defect exists in the parent and is gone in the fix commit, and include a `Policy Failure` note in your reply to the user naming the bug class, the removed enabling condition, and any recommended rule, hook, or CI update.
-   - Send fixes that change behavior, design, or prose back to the same reviewer so it checks the fix and its consequences.
-4. Resolve every objection by adopting it or declining it with a reason told to the user (never written into the repo), then squash into one commit before starting the next change.
+   - Return fixes that change behavior, design, or prose to the original reviewers. For a feature, give both the cumulative change from the feature's parent through the latest fix.
+4. Wait for all required reviews. Resolve every objection by adopting it or declining it with a reason told to the user (never written into the repo), then squash into one commit before starting the next change.
 
 ## On parallel work
 
-If you are waiting for `code-reviewer` to review module X, and you have parallel work that can proceed in disjoint module Y, proactively start work on module Y (or spawn a worker to begin work on module Y) while you wait for the review of module X.
+While waiting for either reviewer, start any independent work in disjoint modules or delegate it to a worker.

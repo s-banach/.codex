@@ -12,6 +12,7 @@
 
 !agents/
 !agents/code-reviewer.toml
+!agents/code-simplifier.toml
 
 !hooks/
 !hooks/hook_testing.py
