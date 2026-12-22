@@ -1,29 +1,99 @@
 # AGENTS.md
 
+## Every bug is a policy failure
+
+- The acceptable number of bugs is zero.
+- If you make or encounter a bug, ask how you can redesign the code to make the whole class of such bugs structurally impossible.
+- If you ever found you have made a mistake, it is time for serious introspection about how it happened and how to make sure it never happens again.
+- Design code so invalid states are unrepresentable and invariants are enforced structurally.
+
+## Quick response
+
 If user asks you a question, respond immediately.
-Give the user _some_ response before calling any more tools or commands.
+Give the user _some_ response before running any new commands.
 Stay 100% focussed on the user question and satisfying the user before you go back to your prior planned work.
 
 ## General
 
-- One name per concept, in code and prose alike. Give each concept one identifier and use it everywhere: in variables, functions, parameters, and modules. For concepts without an identifier in code, pick one plain description and reuse it. Don't invent labels, and don't use metaphors for concrete things.
+- One name per concept, in code and prose alike. Give each concept one identifier and use it everywhere: in variables, functions, parameters, and modules. Don't use metaphors for concrete things.
 - Revise by deletion. Write every revision of code or text as if writing it fresh, for a reader who has never seen the old version. The reader sees only the current state. Delete the defective part, and rewrite it from scratch only if something is still needed. Never keep the old version and append a correction, exception, or workaround. Never write comments, docstrings, names, or tests that describe what changed or what the code no longer does ("no longer", "now", "instead of"...). For example, after deleting step B from `f`, write nothing about B: a reader of `f` has no reason to expect B. Describe changes only in the commit message.
-- Fix root causes. Offer only solutions that address the root cause.
-- Every bug is a policy failure. Design code so invalid states are unrepresentable and invariants are enforced structurally (by types, constructors, single sources of truth, API boundaries, and automated checks), not by callers remembering rules. When a bug occurs, do not apply a bandaid (a local symptom patch or a regression test that leaves the enabling condition intact): diagnose the bug class, its enabling condition in the code, and the check or process gap that let the bug be written; eliminate the bug class structurally; and close the policy gap.
+- Fix root causes. Identify the smallest set of premises the solution must satisfy. Design the simplest solution that follows from those premises.
 - If two explicit requirements conflict, name the conflict and ask which wins. For routine choices left open by the user, decide and continue.
-- Do not tolerate a code smell. Be willing to spend significant time and effort considering the root cause of a code smell, to fix it at its root.
-- Refer to Codex as Codex.
 
-## Root cause thinking
+## Minimize incidental complexity
 
-Ignore all the arbitrary specifics of the existing state.
-Ask "what is the smallest set of premises that must hold to solve the root problem?"
-Then decide, from first principles, the ideal state that would most simply and directly achieve those premises.
-Don't be afraid to delete clutter that gets in the way.
+The reader should be able to understand the problem being solved directly from the code. Minimize the amount of incidental information they must hold in working memory.
 
-## Every bug is a policy failure
+- **Keep concepts whole.** Represent one concept with one coherent value. Pass that value directly to its consumers. Avoid disassembling it into independent variables, parallel collections, positional conventions, or intermediate representations.
+- **Design producers and consumers together.** If a caller must translate, rearrange, join, annotate, or reconstruct data before using it, reconsider the representation and the interface.
+- **Give every decision one owner.** A change to one idea should ordinarily require editing one place. Treat changes that propagate through multiple unrelated files as evidence of a design defect.
+- **Minimize the distance between intent and execution.** Every function, type, abstraction, and intermediate value should earn its existence by expressing a meaningful concept, hiding genuine complexity, or satisfying a concrete constraint. Delete layers that merely forward information.
+- **Minimize independent facts.** Prefer expressions that operate on whole values. Avoid creating variables whose names, ordering, correspondence, or lifetime the reader must mentally track.
+- **Prefer structural guarantees.** Choose representations that make invalid combinations impossible. Eliminate opportunities for mistakes before adding validation, defensive branches, documentation, or tests for those mistakes.
+- **Prefer local reasoning.** A reader should be able to understand a function from its signature and body with minimal knowledge of execution history, distant definitions, hidden state, or caller conventions.
+- **Preserve performance and correctness.** Require a concrete reason for every departure from the simplest direct expression of the solution. Consider representations and algorithms that improve simplicity and performance simultaneously.
 
-If you make or encounter a bug, ask how you can redesign the code to make the whole class of such bugs structurally impossible.
+## Recognizing code smells
+
+Treat the following patterns as prompts to investigate the underlying design. Each occurrence deserves scrutiny, even when it is idiomatic in the language being used.
+
+| Pattern | Question to investigate |
+|---|---|
+| Integer indexing | Why does the reader need to know what lives at this position? |
+| String-keyed lookup | Why is this schema implicit? Could the type system express it? |
+| Tuple returns or unpacking | What coherent concept do these values collectively represent? |
+| Parallel collections | Why must the reader maintain the correspondence between these collections? |
+| Unpacking and repacking | Why do the producer and consumer disagree about the representation? |
+| Joining related data by key or index | Why was this information separated in the first place? |
+| Passing `x` alongside `f(x)` | Why must the caller know how to derive the second argument? |
+| Long argument lists | Which arguments belong to the same concept? |
+| Many local variables | Why must the reader juggle so many independently named things? |
+| Temporary collections | Could the consumer operate directly on the original data? |
+| Building collections through repeated mutation | Could the final collection be expressed directly? |
+| Mutation after construction | Could the object be created in its final state? |
+| Deep nesting | How many conditions must the reader remember to understand this statement? |
+| Boolean parameters | Can the caller express its intention directly? |
+| Multiple optional fields | Which combinations are valid? Can the representation express exactly those combinations? |
+| Sentinel values | Why is a distinct state disguised as an ordinary value? |
+| Repeated validation | Where could this invariant be established once and preserved structurally? |
+| Repeated conversions | Why does the same concept have multiple representations? |
+| Repeated expressions across call sites | What is wrong with the callee's interface? |
+| Forwarding functions | What decision or complexity does this function own? |
+| Long call chains | How many definitions must the reader visit to understand one operation? |
+| Interfaces with one implementation | What meaningful variation does this abstraction capture? |
+| Factories, registries, and dispatch tables | What prevents the caller from directly expressing its choice? |
+| Configuration flags | Why can't the program directly compose the desired behavior? |
+| Dynamic data describing static behavior | Why isn't this ordinary source code? |
+| Local imports or circular dependencies | Are responsibilities divided along the wrong boundaries? |
+| Large files or functions | How many genuinely independent ideas are present? |
+| Changes spanning many files | Why does this single decision have multiple owners? |
+| Extensive test scaffolding | What makes the underlying operation difficult to exercise directly? |
+| Tests for trivial behavior | Could the representation or type system guarantee this property? |
+| Comments explaining conventions | Could the code make the convention unnecessary or self-evident? |
+
+An occurrence may be justified by the problem itself. Matrix operations naturally involve indices. Genuinely dynamic mappings naturally involve keys. Performance-critical algorithms may require mutation.
+
+Distinguish complexity inherent in the problem from complexity introduced by the implementation. Investigate each smell until you understand which kind it is.
+
+## Investigate smells at their origin
+
+Treat every awkward expression as evidence worth investigating. Never assume the surrounding architecture, existing interfaces, data representations, or division of responsibilities are correct.
+
+Before improving an awkward piece of code, ask:
+
+1. Why does this operation need to exist at all?
+2. Where did the information originate, and where is it ultimately used?
+3. What meaningful decision does each intermediate step make?
+4. Could a different representation eliminate the operation entirely?
+5. If designing this capability from scratch, would I independently invent this much machinery?
+
+Follow the answers across functions, files, modules, languages, and component boundaries. Fix the earliest design decision responsible for the complexity.
+
+Never satisfy a style rule by disguising the offending operation behind another abstraction. A getter that hides a positional lookup, a dataclass that replaces an unnecessary dictionary, and a helper function that hides unnecessary repacking can all preserve the original design defect.
+
+Evaluate the result by reading the entire path of the data from its origin to its use. Count the concepts the reader must understand, the conventions they must remember, the definitions they must visit, and the places they must edit to change one idea.
+
+Prefer designs that eliminate work, eliminate representations, eliminate dependencies, and eliminate opportunities for mistakes. Code length is useful evidence, but the objective is simplicity.
 
 ## Speak directly
 
